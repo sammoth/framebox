@@ -1,0 +1,4 @@
+# Weight conversion (scripts/fetch-weights.sh): PyTorch reads the original checkpoint.
+mlx
+numpy
+torch

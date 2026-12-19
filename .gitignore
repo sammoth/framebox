@@ -1,0 +1,20 @@
+# build outputs
+.build/
+.dd/
+.spm/
+.swiftpm/
+dist/
+DerivedData/
+
+# generated / downloaded (see Makefile)
+weights/
+third_party/
+Fixtures/
+test-data/
+python/.venv/
+__pycache__/
+*.pyc
+
+# local
+.DS_Store
+.claude/

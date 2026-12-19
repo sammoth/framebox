@@ -1,0 +1,15 @@
+# Parity tests against the PyTorch reference (scripts/fetch-reference.sh) and fixture export.
+-r requirements.txt
+torchvision
+pillow
+omegaconf
+einops
+timm
+easydict
+yacs
+tensorboard
+loguru
+opencv-python
+scipy
+imageio
+tqdm
