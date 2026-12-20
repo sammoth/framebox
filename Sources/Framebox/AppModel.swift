@@ -21,6 +21,18 @@ final class AppModel {
 
     var selected: VideoItem? { items.first { $0.id == selectedID } }
     var hasActiveRenders: Bool { items.contains { $0.renderState.isActive } }
+    /// Unfinished renders in the order they run (the engine runs one at a time, first queued first):
+    /// the first may already be running, the rest wait.
+    var renderQueue: [VideoItem] {
+        items.filter { $0.renderState.isActive }.sorted { $0.queueSequence < $1.queueSequence }
+    }
+    /// Renders that haven't started yet, in the order they will run.
+    var waitingRenders: [VideoItem] { renderQueue.filter(\.isWaitingToRender) }
+    /// 1 = the next to start; nil if `item` isn't waiting.
+    func queuePosition(of item: VideoItem) -> Int? {
+        waitingRenders.firstIndex { $0 === item }.map { $0 + 1 }
+    }
+    private var queueCounter = 0
 
     static let videoTypes: [UTType] = [.movie, .video, .mpeg4Movie, .quickTimeMovie, .avi, .mpeg, .mpeg2Video]
         + ["mkv", "webm", "flv", "ts", "m2ts", "mts", "wmv", "vob", "mxf", "3gp", "ogv", "y4m"]
@@ -122,6 +134,8 @@ final class AppModel {
         let job = RenderJob()
         item.job = job
         item.activeOutput = output
+        queueCounter += 1
+        item.queueSequence = queueCounter
         item.renderState = .queued
         item.renderStarted()
         // Checked again when the render actually starts: a file may have appeared at that path since it was
@@ -134,6 +148,8 @@ final class AppModel {
         let resolveOutput: () throws -> URL = { [weak self, weak item] in
             try DispatchQueue.main.sync {
                 try MainActor.assumeIsolated {
+                    // cancelled while it waited (and already taken out of the queue): nothing to resolve
+                    if job.isCancelled { throw CancellationError() }
                     guard let self, let item else { return output }
                     let reserved = self.reservedOutputs(except: item)
                     var destination = output
@@ -164,10 +180,14 @@ final class AppModel {
                 }
             }
         }, stage: { [weak item] s in
-            DispatchQueue.main.async { MainActor.assumeIsolated { item?.setRenderStage(s) } }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { if let item, item.job === job { item.setRenderStage(s) } }
+            }
         }, completion: { [weak self, weak item] result in
             guard let self, let item else { return }
             if self.renderingID == item.id { self.renderingID = nil }
+            // a render cancelled before it started was finished then; the item may have been queued again since
+            guard item.job === job else { return }
             let destination = item.activeOutput ?? output, working = item.activeWorkingFile
             var file = working ?? destination
             if case .success(let s) = result, !s.cancelled, let working {
@@ -223,7 +243,13 @@ final class AppModel {
     }
 
     func cancelRender(_ item: VideoItem) {
-        item.job?.cancel()
+        guard let job = item.job else { return }
+        job.cancel()
+        // Not started yet: take it out of the queue now rather than when its turn comes (the engine then
+        // skips it). A running render stops at its next frame and finishes through its completion.
+        if item.isWaitingToRender {
+            item.renderFinished(.failure(CancellationError()), output: item.plannedOutputURL)
+        }
     }
 
     /// Generates the interpolated frame nearest the playhead (with the item's current settings), with

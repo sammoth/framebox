@@ -150,6 +150,15 @@ private final class WindowAppearanceView: NSView {
         window.titlebarAppearsTransparent = true
         window.titlebarSeparatorStyle = .none
         window.styleMask.insert(.fullSizeContentView)
+        if window.titlebarAccessoryViewControllers.isEmpty {
+            // the render queue button, at the right of the titlebar
+            let accessory = NSTitlebarAccessoryViewController()
+            let host = NSHostingView(rootView: QueueButton(model: AppModel.shared))
+            host.frame = NSRect(x: 0, y: 0, width: 44, height: 28)
+            accessory.view = host
+            accessory.layoutAttribute = .trailing
+            window.addTitlebarAccessoryViewController(accessory)
+        }
         if ProcessInfo.processInfo.environment["FRAMEBOX_INVISIBLE"] != nil {
             // test hook: a fully transparent, click-through window that never shows on the user's screen;
             // test snapshots render the window's views directly (TestHooks "snap:")
@@ -171,6 +180,12 @@ private final class WindowAppearanceView: NSView {
     }
 
     @objc private func closeButtonClicked() { NSApp.terminate(nil) }
+}
+
+/// 1st, 2nd, 3rd, 4th… 11th, 12th, 13th… 21st…
+func ordinal(_ n: Int) -> String {
+    let suffix = (11 ... 13).contains(n % 100) ? "th" : ["th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th"][n % 10]
+    return "\(n)\(suffix)"
 }
 
 func formatDuration(_ s: Double) -> String {

@@ -203,6 +203,12 @@ final class VideoItem: Identifiable {
     var renderState = RenderState.idle
     /// What the render is doing when it is not simply producing frames (loading, setting up…).
     private(set) var renderStage: String?
+    /// Orders queued renders: renders run in the order they were queued (see AppModel.renderQueue).
+    var queueSequence = 0
+    /// The engine has taken up the current render (it may still be loading or setting up).
+    private(set) var renderBegan = false
+    /// Queued, and the engine hasn't got to it yet.
+    var isWaitingToRender: Bool { if case .queued = renderState { return !renderBegan }; return false }
     /// The file the queued or running render writes (fixed when it starts, whatever settings change later).
     var activeOutput: URL?
     /// The file the running render writes ("<name> [incomplete].<ext>"): renamed to `activeOutput` once complete.
@@ -545,6 +551,7 @@ final class VideoItem: Identifiable {
 
     func setRenderStage(_ s: String?) {
         guard renderState.isActive else { return }
+        if s != nil { renderBegan = true }   // the engine reports a stage as soon as it starts a render
         renderStage = s
         if let s, case .queued = renderState { caption = s }   // no frames yet: say why in the info bar too
     }
@@ -555,6 +562,7 @@ final class VideoItem: Identifiable {
         s.frame = p.outputFrame + 1; s.total = p.estimatedTotal
         s.fps = p.framesPerSecond; s.eta = p.eta; s.elapsed = p.elapsed; s.sourceTime = p.sourceTime
         s.process = p.memory.process; s.gpuActive = p.memory.gpuActive; s.gpuCache = p.memory.gpuCache; s.gpuPeak = p.memory.gpuPeak
+        renderBegan = true
         renderState = .rendering(s)
         peakProcessMemory = max(peakProcessMemory, s.process)
         lastGPUPeak = max(lastGPUPeak, s.gpuPeak)
@@ -575,6 +583,7 @@ final class VideoItem: Identifiable {
         pause()
         peakProcessMemory = 0; lastGPUPeak = 0
         renderStage = nil
+        renderBegan = false
         showingEnhanced = false
         viewMode = .live
         caption = "Waiting to start…"

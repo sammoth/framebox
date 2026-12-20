@@ -452,8 +452,9 @@ struct SettingsPane: View {
                 .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
                 .help("Framebox's total memory. Model: GPU memory in use now. GPU cache: freed buffers MLX keeps for reuse (capped at a quarter of RAM; it speeds rendering up). Peak: most GPU memory in use at once during this render.")
             case .queued:
-                if item.renderStage == nil {
-                    Label("Queued: waits for the current render", systemImage: "clock").font(.caption).foregroundStyle(.secondary)
+                if let position = model.queuePosition(of: item) {
+                    Label(position == 1 ? "Queued: next, after the current render" : "Queued: \(ordinal(position)) in line",
+                          systemImage: "clock").font(.caption).foregroundStyle(.secondary)
                 }
             case .finished(_, let frames, let interpolated, let seconds, let peakMemory, let peakGPU):
                 VStack(alignment: .leading, spacing: 3) {

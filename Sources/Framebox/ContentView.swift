@@ -90,7 +90,7 @@ private struct Sidebar: View {
                 ScrollView {
                     LazyVStack(spacing: 8) {
                         ForEach(model.items) { item in
-                            VideoCell(item: item, isSelected: item.id == model.selectedID)
+                            VideoCell(item: item, isSelected: item.id == model.selectedID, queuePosition: model.queuePosition(of: item))
                                 .id(item.id)
                                 .onTapGesture {
                                     model.selectedID = item.id
@@ -146,12 +146,25 @@ private struct ModelStatus: View {
 private struct VideoCell: View {
     let item: VideoItem
     let isSelected: Bool
+    /// Place among the renders waiting to start (1 = next), if this one is waiting.
+    let queuePosition: Int?
 
     var body: some View {
         VStack(spacing: 6) {
             Group {
                 if let thumb = item.thumbnail {
                     Image(decorative: thumb, scale: 1).resizable().interpolation(.high).scaledToFit()
+                        .overlay(alignment: .bottomTrailing) {
+                            if item.info != nil {
+                                Text(formatClock(item.duration))
+                                    .font(.caption2.monospacedDigit().weight(.medium))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 4)
+                                    .padding(.vertical, 1)
+                                    .background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 3))
+                                    .padding(4)
+                            }
+                        }
                 } else if item.loadError != nil {
                     Image(systemName: "exclamationmark.triangle").font(.title2).foregroundStyle(.secondary)
                 } else {
@@ -194,7 +207,11 @@ private struct VideoCell: View {
                 .foregroundStyle(Color.frameboxViolet.opacity(0.9))
                 .lineLimit(1)
         case .queued:
-            Label("Queued", systemImage: "clock").font(.caption2).foregroundStyle(.secondary)
+            if let queuePosition {
+                Label("Queued · \(ordinal(queuePosition))", systemImage: "clock").font(.caption2).foregroundStyle(.secondary)
+            } else {
+                Label("Starting…", systemImage: "hourglass").font(.caption2).foregroundStyle(.secondary)
+            }
         case .rendering(let s):
             ProgressView(value: s.fraction)
                 .progressViewStyle(.linear)

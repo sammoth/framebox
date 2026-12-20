@@ -80,6 +80,10 @@ enum TestHooks {
                     }
                 case "mem": log(String(format: "process %.0f MB", Double(MemorySnapshot.now().process) / 1e6))
                 case "snap": snapshot(name: arg)
+                case "queue":   // the render queue in order, with each video's state
+                    log("queue " + model.renderQueue.map { i in
+                        "\(i.name)=\(model.queuePosition(of: i).map { ordinal($0) } ?? "running")"
+                    }.joined(separator: ", ") + " | waiting \(model.waitingRenders.count) | states " + model.items.map { "\($0.renderState)".prefix(12) }.joined(separator: ", "))
                 case "quit": NSApp.terminate(nil)
                 default: log("unknown step \(step)")
                 }
@@ -90,7 +94,7 @@ enum TestHooks {
     /// Renders the window's views to <FRAMEBOX_SNAP_DIR>/<name>.png (works while the window is invisible).
     static func snapshot(name: String) {
         guard let window = NSApp.windows.first(where: { $0.contentView != nil && $0.frame.width > 400 }),
-              let view = window.contentView,
+              let view = window.contentView?.superview ?? window.contentView,   // the frame view: includes the titlebar
               let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { log("snap failed"); return }
         view.cacheDisplay(in: view.bounds, to: rep)
         let dir = ProcessInfo.processInfo.environment["FRAMEBOX_SNAP_DIR"] ?? NSTemporaryDirectory()
