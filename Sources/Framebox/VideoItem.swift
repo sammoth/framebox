@@ -132,16 +132,10 @@ struct OutputSettings: Equatable {
         return url
     }
 
-    /// e.g. "clip 60fps 2x slow R": rate, slowdown, and the model (R = RAFT, F = FlowFormer).
+    /// e.g. "clip 2x slow 1080p dn R": slowdown, a changed output size, denoising, and the model (R = RAFT, F = FlowFormer).
     func automaticName(for source: URL, info: MediaInfo?) -> String {
         let base = source.deletingPathExtension().lastPathComponent
-        let rate: String
-        switch rateMode {
-        case .multiple:
-            let r = (info?.frameRate ?? 0) * Double(multiple) / max(slowdown, 1)
-            rate = r > 0 ? "\(Self.number(r))fps" : "x\(multiple)"
-        case .fixed: rate = "\(Self.number(fixedFPS))fps"
-        }
+        // the output frame rate is left out: the file itself says what it is
         let slow = slowdown > 1.0001 ? " \(Self.number(slowdown))x slow" : ""
         // a different output size goes in the name, by its short side ("1600p")
         var size = ""
@@ -150,7 +144,7 @@ struct OutputSettings: Equatable {
             if p.width != i.width || p.height != i.height { size = " \(min(p.width, p.height))p" }
         }
         let clean = denoise > 0 && Enhance.isAvailable ? " dn" : ""
-        return "\(base) \(rate)\(slow)\(size)\(clean) \(model.abbreviation)"
+        return "\(base)\(slow)\(size)\(clean) \(model.abbreviation)"
     }
 
     static func number(_ v: Double) -> String {
