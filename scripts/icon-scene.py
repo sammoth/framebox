@@ -1,5 +1,5 @@
 """Builds assets/icon.blend, the Framebox app icon scene: a white strip of movie film running
-left-right, with a little ghost in its middle frame, over a blue glitter field.
+left-right, with a little ghost in its middle frame, over a violet glitter field (the GUI accent, #8B5CF6).
 
 It starts from the scalencrop icon scene (orthographic top-down camera, three area lights, world,
 the "SilverGlitter" material and the star-streak glare), so it needs that .blend; the result is
@@ -8,7 +8,7 @@ committed, so this only reruns when the design changes. Render with scripts/rend
 usage: Blender -b /path/to/scalencrop/assets/icon.blend --python scripts/icon-scene.py -- assets/icon.blend
 
 How it looks the way it does:
-- The glitter is scalencrop's material with a blue colour ramp on a plane under everything.
+- The glitter is scalencrop's material with a violet colour ramp on a plane under everything.
 - The film and ghost are solid, unbevelled shapes. Camera rays see them as flat pure white (an
   emission exactly 1.0 after the scene's -0.5 exposure); every other ray sees an off-white surface.
   So they look like a flat 2D overlay but still shadow the glitter and block its reflections of
@@ -115,11 +115,11 @@ def ghost_outline(cx, cy, w, h, scallops=3, n=24, flare=0.12, depth=0.1):
 
 # ------------------------------------------------------------------------------------ scene
 
-# blue glitter field; the plane's object coordinates span the view, so its colour ramp runs corner to corner
+# violet glitter field (to match the GUI accent); the plane's object coordinates span the view, so its colour ramp runs corner to corner
 bpy.ops.mesh.primitive_plane_add(size=2.8, location=(0, 0, -0.6))
 field = bpy.context.object
 field.name = "GlitterField"
-field.data.materials.append(glitter("BlueGlitter", [(0.38, 0.6, 1.0, 1), (0.04, 0.14, 0.7, 1)], emit=(0.8, 0.9, 1.0, 1)))
+field.data.materials.append(glitter("VioletGlitter", [(0.56, 0.38, 1.0, 1), (0.22, 0.04, 0.7, 1)], emit=(0.88, 0.82, 1.0, 1)))
 
 white = flat("FlatWhite", (1, 1, 1, 1), indirect=(0.9, 0.9, 0.93, 1))
 ink = flat("FlatInk", (0.008, 0.008, 0.014, 1), indirect=(0, 0, 0, 1))
