@@ -24,7 +24,7 @@ struct ContentView: View {
             if let item = model.selected {
                 divider
                 SettingsPane(model: model, item: item)
-                    .frame(width: 280)
+                    .frame(width: 304)   // 272 pt column: fits the widest segmented picker (Scene cut, disabled)
             }
         }
         .foregroundStyle(.white)

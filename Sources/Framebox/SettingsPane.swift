@@ -29,6 +29,10 @@ struct SettingsPane: View {
                     }
                     .disabled(locked)
                 }
+                // Never let a control wider than the column widen the pane. Segmented pickers are
+                // rigid and AppKit sizes a disabled one wider (equal segments), so locking the
+                // settings for a render would push the pane past its frame and over the divider.
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.top, 34)
                 .padding(.bottom, 16)
