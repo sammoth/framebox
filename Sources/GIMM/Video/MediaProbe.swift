@@ -190,7 +190,7 @@ public enum RenderError: LocalizedError, CustomStringConvertible {
     case toolNotFound(String), toolFailed(String, Int), noVideoStream, decode(String), writer(String)
     /// A tool path chosen in settings that can't be run (tool name, path).
     case toolUnusable(String, String)
-    /// Denoising/upscaling needs macOS 26 or later.
+    /// Denoising/upscaling isn't supported on this Mac.
     case enhanceUnavailable
     case enhance(String)
     /// A frame used more GPU memory than the limit (bytes used, limit).
@@ -220,7 +220,7 @@ public enum RenderError: LocalizedError, CustomStringConvertible {
             ? String(format: "Stopped before macOS ran out of memory (Framebox was using %.1f GB). The output so far was kept, marked [incomplete].", used / 1e9)
             : String(format: "Stopped: Framebox was using %.1f GB of memory, over its %.0f GB limit. The output so far was kept, marked [incomplete].", used / 1e9, limit / 1e9)
         case .gpu(let m): "GPU error: \(m)"
-        case .enhanceUnavailable: "Denoising and upscaling need macOS 26 or later."
+        case .enhanceUnavailable: "Denoising and upscaling aren't supported on this Mac."
         case .enhance(let m): "Enhancement failed: \(m)"
         case .toolUnusable(let n, let p): "The \(n) chosen in Settings (\(p)) can't be run. Choose another, or clear it to find \(n) automatically."
         case .toolNotFound(let n): "\(n) not found. Framebox needs ffmpeg and ffprobe: install them (e.g. brew install ffmpeg-full) or choose them in Framebox Settings."

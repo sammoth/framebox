@@ -31,7 +31,7 @@ public struct RenderOptions: Sendable {
     /// HEVC quality 0-1 (VideoToolbox).
     public var quality: Double = 0.9
     public var previewMaxSize = 640
-    /// Denoising / upscaling of source frames before interpolation (Apple VideoToolbox, macOS 26+).
+    /// Denoising / upscaling of source frames before interpolation (Apple VideoToolbox).
     public var enhance = EnhanceOptions()
     /// GPU memory a render may use; a frame that goes over stops it. nil = MotionMemory.defaultLimitBytes.
     public var memoryLimitBytes: Double? = nil
@@ -558,7 +558,6 @@ public final class VideoRenderer: @unchecked Sendable {
     /// The decoder, or the enhancement stage reading from it when denoising/upscaling is on.
     private func frameSource(_ decoder: FrameDecoder, info: MediaInfo, stage: (RenderStage?) -> Void) throws -> FrameSource {
         guard options.enhance.isActive else { return decoder }
-        guard #available(macOS 26.0, *) else { throw RenderError.enhanceUnavailable }
         if options.enhance.upscale && !Enhance.upscaleModelReady {
             stage(.downloadingUpscaleModel)
             try Enhance.downloadUpscaleModel()

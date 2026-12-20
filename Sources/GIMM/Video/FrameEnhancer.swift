@@ -1,5 +1,5 @@
-// Optional enhancement of source frames before interpolation, with Apple's VideoToolbox processors
-// (macOS 26+): temporal denoising, and super resolution (4x) between an input and an output scale.
+// Optional enhancement of source frames before interpolation, with Apple's VideoToolbox processors:
+// temporal denoising, and super resolution (4x) between an input and an output scale.
 //
 //   frame (16-bit RGB) -> [denoise at source size] -> [scale to input size -> Apple 4x -> scale to output size]
 //
@@ -42,10 +42,9 @@ public enum Enhance {
     /// Apple's scaler accepts landscape frames up to this size (portrait frames are rotated for it).
     public static let maxInput = PixelSize(width: 1920, height: 1080)
 
-    /// Whether this Mac can run the enhancement processors (macOS 26+ with a supported GPU).
+    /// Whether this Mac can run the enhancement processors.
     public static var isAvailable: Bool {
-        guard #available(macOS 26.0, *) else { return false }
-        return VTSuperResolutionScalerConfiguration.isSupported && VTTemporalNoiseFilterConfiguration.isSupported
+        VTSuperResolutionScalerConfiguration.isSupported && VTTemporalNoiseFilterConfiguration.isSupported
     }
 
     /// Even size (4:2:0 output) closest to w x h, at least 16.
@@ -78,7 +77,7 @@ public enum Enhance {
 
     /// Whether Apple's upscaling model is on this Mac (macOS downloads it on first use).
     public static var upscaleModelReady: Bool {
-        guard #available(macOS 26.0, *), isAvailable,
+        guard isAvailable,
               let c = VTSuperResolutionScalerConfiguration(frameWidth: 64, frameHeight: 64, scaleFactor: upscaleFactor, inputType: .video,
                                                            usePrecomputedFlow: false, qualityPrioritization: .normal,
                                                            revision: VTSuperResolutionScalerConfiguration.defaultRevision)
@@ -88,7 +87,6 @@ public enum Enhance {
 
     /// Downloads Apple's upscaling model if needed (blocking; call off the main thread).
     public static func downloadUpscaleModel() throws {
-        guard #available(macOS 26.0, *) else { throw RenderError.enhanceUnavailable }
         guard let c = VTSuperResolutionScalerConfiguration(frameWidth: 64, frameHeight: 64, scaleFactor: upscaleFactor, inputType: .video,
                                                            usePrecomputedFlow: false, qualityPrioritization: .normal,
                                                            revision: VTSuperResolutionScalerConfiguration.defaultRevision)
@@ -165,7 +163,7 @@ public enum Enhance {
         }
 
         static func end(_ processor: AnyObject) {
-            if #available(macOS 26.0, *) { (processor as? VTFrameProcessor)?.endSession() }
+            (processor as? VTFrameProcessor)?.endSession()
         }
 
         deinit { clearLocked() }
@@ -176,7 +174,6 @@ public enum Enhance {
     public static let previewSessions = ScalerCache()
 
     public static func previewFrame(window: PreviewWindow, options: EnhanceOptions, cache: ScalerCache? = nil) throws -> CGImage? {
-        guard #available(macOS 26.0, *) else { throw RenderError.enhanceUnavailable }
         cache?.lock.lock(); defer { cache?.lock.unlock() }   // a clear() waits until this frame is done
         guard let target = window.frames.min(by: { abs($0.time - window.time) < abs($1.time - window.time) }) else { return nil }
         let source = try EnhancedFrames(source: ArrayFrames(window.frames), width: window.width, height: window.height,
@@ -214,7 +211,6 @@ final class ArrayFrames: FrameSource {
 }
 
 /// The enhancement stage: pulls decoded frames, returns enhanced ones (16-bit RGB at `outputSize`).
-@available(macOS 26.0, *)
 final class EnhancedFrames: FrameSource {
     let outputSize: PixelSize
     private let source: FrameSource

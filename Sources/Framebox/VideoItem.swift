@@ -41,7 +41,7 @@ struct OutputSettings: Equatable {
         case .custom: RenderOptions.dsFactor(shortSide: motionShortSide, width: width, height: height)
         }
     }
-    // Enhance: Apple VideoToolbox denoising and 4x super resolution before interpolation (macOS 26+)
+    // Enhance: Apple VideoToolbox denoising and 4x super resolution before interpolation
     var denoise: Double = 0                 // 0 = off
     var upscale = false
     /// Upscaler input, as a fraction of the source size; nil = as large as the upscaler takes (at most 1).

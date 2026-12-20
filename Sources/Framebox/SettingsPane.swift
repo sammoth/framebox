@@ -242,7 +242,7 @@ struct SettingsPane: View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "Enhance")
             if !Enhance.isAvailable {
-                Text("Denoising and upscaling use Apple's VideoToolbox processors and need macOS 26 or later.")
+                Text("Denoising and upscaling use Apple's VideoToolbox processors and aren't supported on this Mac.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
